@@ -146,21 +146,6 @@ const MeetingRoom: React.FC = () => {
     );
   }
 
-  if (!meeting.room_url || !meeting.my_token) {
-    return (
-      <div className="meeting-session-page">
-        <div className="session-status-card">
-          <div className="session-status-icon">⚠️</div>
-          <h2>Meeting Credentials Missing</h2>
-          <p>This meeting does not have active video room credentials. Please ensure the meeting is scheduled and valid.</p>
-          <button onClick={() => navigate('/meetings')} className="btn-schedule">
-            Return to Meetings
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   const partnerName =
     meeting.partner_name ||
     (meeting.is_requester ? meeting.participant_b_name : meeting.participant_a_name) ||
@@ -169,8 +154,9 @@ const MeetingRoom: React.FC = () => {
   return (
     <>
       <MeetingSession
+        meetingId={meeting.id}
         roomUrl={meeting.room_url}
-        token={meeting.my_token}
+        token={meeting.my_token || undefined}
         startTs={meeting.start_time_ts}
         endTs={meeting.end_time_ts}
         noTimeLimit={meeting.no_time_limit}

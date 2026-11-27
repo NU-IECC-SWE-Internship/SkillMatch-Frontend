@@ -1342,17 +1342,28 @@
 }
 
 .remote-video-element {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+  z-index: 1;
+  transition: opacity 0.3s ease;
 }
 
 .remote-video-element.hidden {
-  display: none;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.remote-video-element.active {
+  opacity: 1;
 }
 
 .remote-waiting-state {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;

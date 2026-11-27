@@ -29,6 +29,7 @@ export interface UseWebRTCReturn {
 interface SignalingMessage {
   type: string;
   senderId?: number;
+  clientId?: number;
   username?: string;
   sdp?: RTCSessionDescriptionInit;
   candidate?: RTCIceCandidateInit;
@@ -50,7 +51,11 @@ export function useWebRTC({
   const screenTrackRef = useRef<MediaStreamTrack | null>(null);
   const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
   const iceCandidateQueue = useRef<RTCIceCandidateInit[]>([]);
-  const isNegotiatingRef = useRef(false);
+  
+  // Unique client instance ID to deterministically decide who initiates the offer
+  const myClientId = useRef<number>(Math.floor(Math.random() * 1000000)).current;
+  const isInitiatorRef = useRef<boolean>(false);
+  const hasStartedNegotiationRef = useRef<boolean>(false);
 
   const [isAudioMuted, setIsAudioMuted] = useState(false);
   const [isVideoDisabled, setIsVideoDisabled] = useState(false);
@@ -72,7 +77,7 @@ export function useWebRTC({
     onPartnerEndedCallRef.current = onPartnerEndedCall;
   }, [onPartnerJoined, onPartnerLeft, onPartnerEndedCall]);
 
-  // Clean up PeerConnection
+  // Clean up PeerConnection safely
   const cleanupPeerConnection = useCallback(() => {
     if (peerConnectionRef.current) {
       peerConnectionRef.current.onicecandidate = null;
@@ -82,7 +87,8 @@ export function useWebRTC({
       peerConnectionRef.current.close();
       peerConnectionRef.current = null;
     }
-    isNegotiatingRef.current = false;
+    hasStartedNegotiationRef.current = false;
+    isInitiatorRef.current = false;
     iceCandidateQueue.current = [];
     setHasRemoteStream(false);
     setConnectionStatus('idle');
@@ -110,6 +116,7 @@ export function useWebRTC({
       localStreamRef.current = stream;
       if (localVideoRef.current) {
         localVideoRef.current.srcObject = stream;
+        localVideoRef.current.play().catch(() => {});
       }
       return stream;
     } catch (err: unknown) {
@@ -133,8 +140,8 @@ export function useWebRTC({
     }
   };
 
-  // Create PeerConnection instance
-  const createPeerConnection = useCallback((sendSignal: (msg: unknown) => void) => {
+  // Create PeerConnection instance with single track registration
+  const getOrCreatePeerConnection = useCallback((sendSignal: (msg: unknown) => void) => {
     if (
       peerConnectionRef.current &&
       peerConnectionRef.current.signalingState !== 'closed'
@@ -164,21 +171,23 @@ export function useWebRTC({
 
     // Remote Track received
     pc.ontrack = (event) => {
+      let stream: MediaStream;
       if (event.streams && event.streams[0]) {
-        if (remoteVideoRef.current) {
-          remoteVideoRef.current.srcObject = event.streams[0];
-        }
-        setHasRemoteStream(true);
-      } else if (event.track) {
-        if (remoteVideoRef.current) {
-          if (!remoteVideoRef.current.srcObject) {
-            remoteVideoRef.current.srcObject = new MediaStream([event.track]);
-          } else {
-            (remoteVideoRef.current.srcObject as MediaStream).addTrack(event.track);
-          }
-        }
-        setHasRemoteStream(true);
+        stream = event.streams[0];
+      } else {
+        stream = new MediaStream([event.track]);
       }
+
+      if (remoteVideoRef.current) {
+        remoteVideoRef.current.srcObject = stream;
+        const playPromise = remoteVideoRef.current.play();
+        if (playPromise !== undefined) {
+          playPromise.catch((e) => {
+            console.warn('Autoplay error handled:', e);
+          });
+        }
+      }
+      setHasRemoteStream(true);
     };
 
     // Connection state changes
@@ -216,38 +225,43 @@ export function useWebRTC({
           if (onPartnerJoinedRef.current) {
             onPartnerJoinedRef.current(data.username);
           }
+          // Respond with ready so the other side knows we are here
+          sendSignal({ type: 'ready', clientId: myClientId });
           break;
         }
 
         case 'ready': {
-          // When a remote peer announces ready, we act as initiator if we have a stable or uninitialized connection
           setIsPartnerPresent(true);
-          try {
-            await initLocalStream();
-            const pc = createPeerConnection(sendSignal);
+          const remoteClientId = data.clientId || 0;
 
-            // Avoid glare if already negotiating
-            if (isNegotiatingRef.current || pc.signalingState !== 'stable') {
-              return;
+          // Deterministic tie-breaker:
+          // The peer with the smaller clientId becomes the Initiator (caller).
+          // This guarantees that EXACTLY ONE peer creates the offer!
+          const shouldInitiate = myClientId < remoteClientId;
+          isInitiatorRef.current = shouldInitiate;
+
+          if (shouldInitiate && !hasStartedNegotiationRef.current) {
+            hasStartedNegotiationRef.current = true;
+            try {
+              await initLocalStream();
+              const pc = getOrCreatePeerConnection(sendSignal);
+              setConnectionStatus('connecting');
+
+              const offer = await pc.createOffer({
+                offerToReceiveAudio: true,
+                offerToReceiveVideo: true,
+              });
+              await pc.setLocalDescription(offer);
+
+              sendSignal({
+                type: 'offer',
+                sdp: offer,
+                clientId: myClientId,
+              });
+            } catch (err) {
+              console.error('Error creating offer on ready:', err);
+              hasStartedNegotiationRef.current = false;
             }
-
-            isNegotiatingRef.current = true;
-            setConnectionStatus('connecting');
-
-            const offer = await pc.createOffer({
-              offerToReceiveAudio: true,
-              offerToReceiveVideo: true,
-            });
-            await pc.setLocalDescription(offer);
-
-            sendSignal({
-              type: 'offer',
-              sdp: offer,
-            });
-          } catch (err) {
-            console.error('Error creating offer on ready:', err);
-          } finally {
-            isNegotiatingRef.current = false;
           }
           break;
         }
@@ -257,9 +271,18 @@ export function useWebRTC({
           setIsPartnerPresent(true);
           try {
             await initLocalStream();
-            const pc = createPeerConnection(sendSignal);
-            setConnectionStatus('connecting');
+            const pc = getOrCreatePeerConnection(sendSignal);
 
+            // If we are in have-local-offer (rare collision), rollback if we are not the initiator
+            if (pc.signalingState !== 'stable') {
+              if (!isInitiatorRef.current) {
+                await pc.setLocalDescription({ type: 'rollback' });
+              } else {
+                return; // Initiator ignores competing offer
+              }
+            }
+
+            setConnectionStatus('connecting');
             await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
             await flushQueuedCandidates(pc);
 
@@ -269,6 +292,7 @@ export function useWebRTC({
             sendSignal({
               type: 'answer',
               sdp: answer,
+              clientId: myClientId,
             });
           } catch (err) {
             console.error('Error handling offer:', err);
@@ -327,7 +351,7 @@ export function useWebRTC({
           break;
       }
     },
-    [initLocalStream, cleanupPeerConnection, createPeerConnection]
+    [initLocalStream, cleanupPeerConnection, getOrCreatePeerConnection, myClientId]
   );
 
   // Connect WebSocket via existing useWebSocket hook
@@ -335,8 +359,8 @@ export function useWebRTC({
     endpoint: `/ws/meetings/${meetingId}/`,
     enabled,
     onOpen: () => {
-      // Announce ready to room
-      sendMessage({ type: 'ready' });
+      // Announce our presence with unique clientId
+      sendMessage({ type: 'ready', clientId: myClientId });
     },
     onMessage: (data) => {
       handleSignalingMessage(data, sendMessage);

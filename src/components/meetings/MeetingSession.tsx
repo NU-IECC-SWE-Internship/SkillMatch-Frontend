@@ -239,21 +239,25 @@ const MeetingSession: React.FC<MeetingSessionProps> = ({
               ref={remoteVideoRef}
               autoPlay
               playsInline
-              className={`remote-video-element ${hasRemoteStream ? 'active' : 'hidden'}`}
+              className={`remote-video-element ${hasRemoteStream && connectionStatus === 'connected' ? 'active' : 'hidden'}`}
             />
-            {!hasRemoteStream && (
+            {(!hasRemoteStream || connectionStatus !== 'connected') && (
               <div className="remote-waiting-state">
                 <div className="remote-avatar-circle">
                   {displayName.charAt(0).toUpperCase()}
                 </div>
                 <h3 className="remote-waiting-title">
-                  {isPartnerPresent
+                  {connectionStatus === 'connecting'
+                    ? `Connecting with ${displayName}...`
+                    : isPartnerPresent
                     ? `Connecting with ${displayName}...`
                     : `Waiting for ${displayName} to join...`}
                 </h3>
                 <p className="remote-waiting-subtitle">
-                  {isPartnerPresent
-                    ? 'Exchanging peer network routes...'
+                  {connectionStatus === 'connecting'
+                    ? 'Exchanging network routes and establishing peer connection...'
+                    : isPartnerPresent
+                    ? 'Partner joined! Starting video call...'
                     : 'Your camera is ready. As soon as your partner enters, video will connect directly.'}
                 </p>
                 <div className="waiting-spinner-pulse" />

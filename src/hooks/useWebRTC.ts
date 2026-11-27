@@ -50,6 +50,7 @@ export function useWebRTC({
   const screenTrackRef = useRef<MediaStreamTrack | null>(null);
   const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
   const iceCandidateQueue = useRef<RTCIceCandidateInit[]>([]);
+  const isNegotiatingRef = useRef(false);
 
   const [isAudioMuted, setIsAudioMuted] = useState(false);
   const [isVideoDisabled, setIsVideoDisabled] = useState(false);
@@ -77,11 +78,14 @@ export function useWebRTC({
       peerConnectionRef.current.onicecandidate = null;
       peerConnectionRef.current.ontrack = null;
       peerConnectionRef.current.onconnectionstatechange = null;
+      peerConnectionRef.current.oniceconnectionstatechange = null;
       peerConnectionRef.current.close();
       peerConnectionRef.current = null;
     }
+    isNegotiatingRef.current = false;
     iceCandidateQueue.current = [];
     setHasRemoteStream(false);
+    setConnectionStatus('idle');
     if (remoteVideoRef.current) {
       remoteVideoRef.current.srcObject = null;
     }
@@ -115,9 +119,26 @@ export function useWebRTC({
     }
   }, []);
 
+  // Flush queued candidates once remote description is set
+  const flushQueuedCandidates = async (pc: RTCPeerConnection) => {
+    while (iceCandidateQueue.current.length > 0) {
+      const candidateInit = iceCandidateQueue.current.shift();
+      if (candidateInit && candidateInit.candidate) {
+        try {
+          await pc.addIceCandidate(new RTCIceCandidate(candidateInit));
+        } catch (e) {
+          console.warn('Error adding queued ICE candidate:', e);
+        }
+      }
+    }
+  };
+
   // Create PeerConnection instance
   const createPeerConnection = useCallback((sendSignal: (msg: unknown) => void) => {
-    if (peerConnectionRef.current) {
+    if (
+      peerConnectionRef.current &&
+      peerConnectionRef.current.signalingState !== 'closed'
+    ) {
       return peerConnectionRef.current;
     }
 
@@ -133,7 +154,7 @@ export function useWebRTC({
 
     // ICE Candidate generation
     pc.onicecandidate = (event) => {
-      if (event.candidate) {
+      if (event.candidate && event.candidate.candidate) {
         sendSignal({
           type: 'ice-candidate',
           candidate: event.candidate.toJSON(),
@@ -148,48 +169,43 @@ export function useWebRTC({
           remoteVideoRef.current.srcObject = event.streams[0];
         }
         setHasRemoteStream(true);
+      } else if (event.track) {
+        if (remoteVideoRef.current) {
+          if (!remoteVideoRef.current.srcObject) {
+            remoteVideoRef.current.srcObject = new MediaStream([event.track]);
+          } else {
+            (remoteVideoRef.current.srcObject as MediaStream).addTrack(event.track);
+          }
+        }
+        setHasRemoteStream(true);
       }
     };
 
     // Connection state changes
-    pc.onconnectionstatechange = () => {
-      switch (pc.connectionState) {
-        case 'connecting':
-          setConnectionStatus('connecting');
-          break;
-        case 'connected':
-          setConnectionStatus('connected');
-          setError(null);
-          break;
-        case 'disconnected':
-          setConnectionStatus('disconnected');
-          break;
-        case 'failed':
-          setConnectionStatus('failed');
-          setError('Peer connection failed. Check your network or firewall.');
-          break;
-        case 'closed':
-          setConnectionStatus('idle');
-          break;
+    const updateConnectionState = () => {
+      const cState = pc.connectionState;
+      const iceState = pc.iceConnectionState;
+
+      if (cState === 'connected' || iceState === 'connected') {
+        setConnectionStatus('connected');
+        setError(null);
+      } else if (cState === 'connecting' || iceState === 'checking') {
+        setConnectionStatus('connecting');
+      } else if (cState === 'failed' || iceState === 'failed') {
+        setConnectionStatus('failed');
+        setError('Direct P2P connection failed. Network or firewall blocked traffic.');
+      } else if (cState === 'disconnected' || iceState === 'disconnected') {
+        setConnectionStatus('disconnected');
+      } else if (cState === 'closed') {
+        setConnectionStatus('idle');
       }
     };
 
+    pc.onconnectionstatechange = updateConnectionState;
+    pc.oniceconnectionstatechange = updateConnectionState;
+
     return pc;
   }, []);
-
-  // Flush queued candidates once remote description is set
-  const flushQueuedCandidates = async (pc: RTCPeerConnection) => {
-    while (iceCandidateQueue.current.length > 0) {
-      const candidateInit = iceCandidateQueue.current.shift();
-      if (candidateInit) {
-        try {
-          await pc.addIceCandidate(new RTCIceCandidate(candidateInit));
-        } catch (e) {
-          console.warn('Error adding queued ICE candidate:', e);
-        }
-      }
-    }
-  };
 
   // Handle Incoming WebSocket Signaling Messages
   const handleSignalingMessage = useCallback(
@@ -200,44 +216,38 @@ export function useWebRTC({
           if (onPartnerJoinedRef.current) {
             onPartnerJoinedRef.current(data.username);
           }
-          // The peer already in the room initiates the call
-          try {
-            await initLocalStream();
-            cleanupPeerConnection();
-            const pc = createPeerConnection(sendSignal);
-            const offer = await pc.createOffer({
-              offerToReceiveAudio: true,
-              offerToReceiveVideo: true,
-            });
-            await pc.setLocalDescription(offer);
-            sendSignal({
-              type: 'offer',
-              sdp: offer,
-            });
-          } catch (err) {
-            console.error('Error creating offer:', err);
-          }
           break;
         }
 
         case 'ready': {
-          // Alternative handshake trigger
+          // When a remote peer announces ready, we act as initiator if we have a stable or uninitialized connection
           setIsPartnerPresent(true);
           try {
             await initLocalStream();
-            cleanupPeerConnection();
             const pc = createPeerConnection(sendSignal);
+
+            // Avoid glare if already negotiating
+            if (isNegotiatingRef.current || pc.signalingState !== 'stable') {
+              return;
+            }
+
+            isNegotiatingRef.current = true;
+            setConnectionStatus('connecting');
+
             const offer = await pc.createOffer({
               offerToReceiveAudio: true,
               offerToReceiveVideo: true,
             });
             await pc.setLocalDescription(offer);
+
             sendSignal({
               type: 'offer',
               sdp: offer,
             });
           } catch (err) {
             console.error('Error creating offer on ready:', err);
+          } finally {
+            isNegotiatingRef.current = false;
           }
           break;
         }
@@ -247,13 +257,15 @@ export function useWebRTC({
           setIsPartnerPresent(true);
           try {
             await initLocalStream();
-            cleanupPeerConnection();
             const pc = createPeerConnection(sendSignal);
+            setConnectionStatus('connecting');
+
             await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
             await flushQueuedCandidates(pc);
 
             const answer = await pc.createAnswer();
             await pc.setLocalDescription(answer);
+
             sendSignal({
               type: 'answer',
               sdp: answer,
@@ -268,8 +280,10 @@ export function useWebRTC({
           if (!data.sdp || !peerConnectionRef.current) return;
           try {
             const pc = peerConnectionRef.current;
-            await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
-            await flushQueuedCandidates(pc);
+            if (pc.signalingState === 'have-local-offer') {
+              await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+              await flushQueuedCandidates(pc);
+            }
           } catch (err) {
             console.error('Error handling answer:', err);
           }
@@ -277,7 +291,7 @@ export function useWebRTC({
         }
 
         case 'ice-candidate': {
-          if (!data.candidate) return;
+          if (!data.candidate || !data.candidate.candidate) return;
           const pc = peerConnectionRef.current;
           if (pc && pc.remoteDescription && pc.remoteDescription.type) {
             try {

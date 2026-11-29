@@ -159,7 +159,14 @@ function formatTime(value: string) {
 
 }
 
+function getMinimumEndTime(startTime: string) {
+  const [hours, minutes] = startTime.split(":").map(Number);
+  const minimumMinutes = Math.min(hours * 60 + minutes + 15, 23 * 60 + 59);
 
+  return `${String(Math.floor(minimumMinutes / 60)).padStart(2, "0")}:${String(
+    minimumMinutes % 60
+  ).padStart(2, "0")}`;
+}
 
 function Profile() {
 
@@ -952,9 +959,14 @@ function Profile() {
 
 
 
-    if (slotForm.start_time >= slotForm.end_time) {
+    const [startHours, startMinutes] = slotForm.start_time.split(":").map(Number);
+    const [endHours, endMinutes] = slotForm.end_time.split(":").map(Number);
 
-      setSlotError("End time must be after start time.");
+    if (
+      endHours * 60 + endMinutes - (startHours * 60 + startMinutes) <
+      15
+    ) {
+      setSlotError("End time must be at least 15 minutes after start time.");
 
 
 
@@ -1618,6 +1630,11 @@ function Profile() {
                     <input
                       type="time"
                       value={slotForm.end_time}
+                      min={
+                        slotForm.start_time
+                          ? getMinimumEndTime(slotForm.start_time)
+                          : undefined
+                      }
                       onChange={(e) =>
                         setSlotForm({
                           ...slotForm,

@@ -11,6 +11,15 @@ interface Props {
   onFinish: () => Promise<void>;
 }
 
+function getMinimumEndTime(startTime: string) {
+  const [hours, minutes] = startTime.split(":").map(Number);
+  const minimumMinutes = Math.min(hours * 60 + minutes + 15, 23 * 60 + 59);
+
+  return `${String(Math.floor(minimumMinutes / 60)).padStart(2, "0")}:${String(
+    minimumMinutes % 60
+  ).padStart(2, "0")}`;
+}
+
 export default function AvailabilityStep({ onBack, onFinish }: Props) {
   const [maxDuration, setMaxDuration] = useState(120);
 
@@ -29,8 +38,14 @@ export default function AvailabilityStep({ onBack, onFinish }: Props) {
       return;
     }
 
-    if (startTime >= endTime) {
-      setError("End time must be after start time.");
+    const [startHours, startMinutes] = startTime.split(":").map(Number);
+    const [endHours, endMinutes] = endTime.split(":").map(Number);
+
+    if (
+      endHours * 60 + endMinutes - (startHours * 60 + startMinutes) <
+      15
+    ) {
+      setError("End time must be at least 15 minutes after start time.");
       return;
     }
 
@@ -123,6 +138,7 @@ export default function AvailabilityStep({ onBack, onFinish }: Props) {
             <input
               type="time"
               value={endTime}
+              min={startTime ? getMinimumEndTime(startTime) : undefined}
               onChange={(event) =>
                 setEndTime(event.target.value)
               }

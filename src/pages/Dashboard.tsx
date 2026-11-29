@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getProfile } from "../api/profileApi";
-import { getIncomingRequests, getMatches, getSentRequests } from "../api/matchingApi";
+import { getMySkills, getProfile } from "../api/profileApi";
+import { getIncomingRequests, getSentRequests } from "../api/matchingApi";
 import type { MatchRequest } from "../api/matchingApi";
 import { getMeetings } from "../api/meetingsApi";
 import type { Meeting } from "../api/meetingsApi";
 import { loadStaffRole } from "../lib/auth";
 import "./Dashboard.css";
 
-type FeatureIcon = "search" | "calendar" | "inbox";
+type FeatureIcon = "quiz" | "calendar" | "inbox";
 
 type LiveCard = {
   key: string;
@@ -110,43 +110,42 @@ function requestsCard(incoming: MatchRequest[], sent: MatchRequest[]): LiveCard 
   };
 }
 
-function matchesCard(matchCount: number): LiveCard {
+function skillsPendingCard(pendingCount: number): LiveCard {
   return {
-    key: "matches",
-    icon: "search",
-    title: "Your Matches",
+    key: "skills",
+    icon: "quiz",
+    title: "Skills Verification",
     stat:
-      matchCount === 0
-        ? "No matches yet"
-        : `${matchCount} ${matchCount === 1 ? "person matches" : "people match"} you`,
+      pendingCount === 0
+        ? "All teach skills verified"
+        : `${pendingCount} ${pendingCount === 1 ? "skill needs quiz" : "skills need quizzes"}`,
     description:
-      matchCount === 0
-        ? "Add skills you can teach and want to learn to find partners."
-        : "They teach what you want to learn, and want to learn what you teach.",
-    action: matchCount === 0 ? "Update your skills" : "Find partners",
-    to: matchCount === 0 ? "/profile" : "/skillbrowse",
-    idle: matchCount === 0,
+      pendingCount === 0
+        ? "Great job. Your teach skills are already verified."
+        : "Take quick quizzes to verify your teach skills and boost trust.",
+    action: pendingCount === 0 ? "View profile" : "Take quizzes",
+    to: pendingCount === 0 ? "/profile" : "/quizzes",
+    idle: pendingCount === 0,
   };
 }
 
 function FeatureCardIcon({ type }: { type: FeatureIcon }) {
-  if (type === "search") {
+  if (type === "quiz") {
     return (
       <svg viewBox="0 0 24 24" aria-hidden="true">
-        <circle
-          cx="11"
-          cy="11"
-          r="6"
+        <path
+          d="M6 4h8l4 4v12H6z"
           fill="none"
           stroke="currentColor"
           strokeWidth="1.8"
         />
         <path
-          d="m16 16 4 4"
+          d="M14 4v4h4M9 13l2 2 4-4"
           fill="none"
           stroke="currentColor"
           strokeWidth="1.8"
           strokeLinecap="round"
+          strokeLinejoin="round"
         />
       </svg>
     );
@@ -219,11 +218,11 @@ export default function Dashboard() {
       }
 
       // Each card loads on its own, so one failing API doesn't blank the others.
-      const [meetings, incoming, sent, matches] = await Promise.all([
+      const [meetings, incoming, sent, mySkills] = await Promise.all([
         getMeetings("all").catch(() => null),
         getIncomingRequests().catch(() => null),
         getSentRequests().catch(() => null),
-        getMatches().catch(() => null),
+        getMySkills().catch(() => null),
       ]);
 
       if (cancelled) return;
@@ -244,7 +243,13 @@ export default function Dashboard() {
         incoming && sent
           ? requestsCard(incoming, sent)
           : unavailable("requests", "inbox", "Swap Requests", "/requests"),
-        matches ? matchesCard(matches.length) : unavailable("matches", "search", "Your Matches", "/skillbrowse"),
+        mySkills
+          ? skillsPendingCard(
+              mySkills.filter(
+                (skill) => skill.skill_type === "teach" && !skill.is_verified
+              ).length
+            )
+          : unavailable("skills", "quiz", "Skills Verification", "/quizzes"),
       ]);
     }
 
@@ -273,14 +278,16 @@ export default function Dashboard() {
               and share the skills you already know.
             </p>
 
-            <button
-              type="button"
-              className="dashboard-primary-button"
-              onClick={() => navigate("/skillbrowse")}
-            >
-              Browse Skills
-              <span aria-hidden="true">→</span>
-            </button>
+            <div className="dashboard-hero-actions">
+              <button
+                type="button"
+                className="dashboard-primary-button"
+                onClick={() => navigate("/skillbrowse")}
+              >
+                Browse Skills
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
           </div>
 
           <div className="dashboard-hero-visual" aria-hidden="true">
@@ -324,7 +331,7 @@ export default function Dashboard() {
 
           <div className="dashboard-cards-grid">
             {cards === null
-              ? ["session", "requests", "matches"].map((key) => (
+              ? ["session", "requests", "skills"].map((key) => (
                   <div key={key} className="dashboard-feature-card dashboard-card-loading" aria-hidden="true">
                     <span className="dashboard-card-icon" />
                     <span className="dashboard-skeleton" />

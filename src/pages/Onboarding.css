@@ -164,6 +164,26 @@
   margin-bottom: 24px;
 }
 
+.skills-quiz-note {
+  margin: -8px 0 22px;
+  padding: 12px 14px;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-radius-sm);
+  background: var(--sm-tint);
+  color: var(--sm-body);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.skills-quiz-note strong {
+  color: var(--sm-primary);
+  font-weight: 700;
+}
+
+.skills-step-learn h1 {
+  color: #0f766e;
+}
+
 /* Form */
 
 .onboarding-card form {
@@ -227,8 +247,15 @@
 
 /* Continue / Finish */
 
-.onboarding-card form > button {
-  align-self: flex-end;
+.onboarding-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.onboarding-next-button {
+  margin-left: auto;
 
   min-width: 140px;
   padding: 12px 22px;
@@ -250,17 +277,43 @@
     opacity 0.2s ease;
 }
 
-.onboarding-card form > button:hover:not(:disabled) {
+.onboarding-next-button:hover:not(:disabled) {
   background: var(--sm-primary-hover);
 }
 
-.onboarding-card form > button:active:not(:disabled) {
+.onboarding-next-button.is-learn {
+  background: #0f766e;
+}
+
+.onboarding-next-button.is-learn:hover:not(:disabled) {
+  background: #0b5f59;
+}
+
+.onboarding-next-button:active:not(:disabled) {
   transform: scale(0.98);
 }
 
-.onboarding-card form > button:disabled {
+.onboarding-next-button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.onboarding-back-button {
+  margin-top: 12px;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-radius-sm);
+  background: var(--sm-surface);
+  color: var(--sm-body);
+  padding: 9px 16px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.onboarding-back-button:hover {
+  border-color: var(--sm-line-strong);
+  color: var(--sm-heading);
 }
 
 /* Skills */
@@ -295,6 +348,11 @@
   color: white;
 }
 
+.skill-chip.selected.is-learn {
+  background: #14b8a6;
+  border-color: #14b8a6;
+}
+
 .onboarding-card .skill-chip {
   font-size: 14px;
   font-weight: 500;
@@ -322,7 +380,7 @@
   .progress-steps::after,
   .progress-circle,
   .onboarding-card .skill-chip,
-  .onboarding-card form > button {
+  .onboarding-next-button {
     transition: none;
   }
 }
@@ -344,7 +402,13 @@
     font-size: 10px;
   }
 
-  .onboarding-card form > button {
+  .onboarding-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .onboarding-next-button,
+  .onboarding-back-button {
     width: 100%;
   }
 }

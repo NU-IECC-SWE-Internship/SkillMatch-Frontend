@@ -7,16 +7,39 @@ import {
 } from "../../api/profileApi";
 
 interface Props {
+  maxDuration: number;
+  day: string;
+  startTime: string;
+  endTime: string;
+  onMaxDurationChange: (value: number) => void;
+  onDayChange: (value: string) => void;
+  onStartTimeChange: (value: string) => void;
+  onEndTimeChange: (value: string) => void;
+  onBack?: () => void;
   onFinish: () => Promise<void>;
 }
 
-export default function AvailabilityStep({ onFinish }: Props) {
-  const [maxDuration, setMaxDuration] = useState(120);
+function getMinimumEndTime(startTime: string) {
+  const [hours, minutes] = startTime.split(":").map(Number);
+  const minimumMinutes = Math.min(hours * 60 + minutes + 15, 23 * 60 + 59);
 
-  const [day, setDay] = useState("monday");
-  const [startTime, setStartTime] = useState("");
-  const [endTime, setEndTime] = useState("");
+  return `${String(Math.floor(minimumMinutes / 60)).padStart(2, "0")}:${String(
+    minimumMinutes % 60
+  ).padStart(2, "0")}`;
+}
 
+export default function AvailabilityStep({
+  maxDuration,
+  day,
+  startTime,
+  endTime,
+  onMaxDurationChange,
+  onDayChange,
+  onStartTimeChange,
+  onEndTimeChange,
+  onBack,
+  onFinish,
+}: Props) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -28,8 +51,14 @@ export default function AvailabilityStep({ onFinish }: Props) {
       return;
     }
 
-    if (startTime >= endTime) {
-      setError("End time must be after start time.");
+    const [startHours, startMinutes] = startTime.split(":").map(Number);
+    const [endHours, endMinutes] = endTime.split(":").map(Number);
+
+    if (
+      endHours * 60 + endMinutes - (startHours * 60 + startMinutes) <
+      15
+    ) {
+      setError("End time must be at least 15 minutes after start time.");
       return;
     }
 
@@ -69,7 +98,7 @@ export default function AvailabilityStep({ onFinish }: Props) {
           <select
             value={maxDuration}
             onChange={(event) =>
-              setMaxDuration(Number(event.target.value))
+              onMaxDurationChange(Number(event.target.value))
             }
           >
             <option value={30}>30 minutes</option>
@@ -89,7 +118,7 @@ export default function AvailabilityStep({ onFinish }: Props) {
           <select
             value={day}
             onChange={(event) =>
-              setDay(event.target.value)
+              onDayChange(event.target.value)
             }
           >
             <option value="monday">Monday</option>
@@ -111,7 +140,7 @@ export default function AvailabilityStep({ onFinish }: Props) {
               type="time"
               value={startTime}
               onChange={(event) =>
-                setStartTime(event.target.value)
+                onStartTimeChange(event.target.value)
               }
             />
           </div>
@@ -122,8 +151,9 @@ export default function AvailabilityStep({ onFinish }: Props) {
             <input
               type="time"
               value={endTime}
+              min={startTime ? getMinimumEndTime(startTime) : undefined}
               onChange={(event) =>
-                setEndTime(event.target.value)
+                onEndTimeChange(event.target.value)
               }
             />
           </div>
@@ -136,12 +166,25 @@ export default function AvailabilityStep({ onFinish }: Props) {
           </p>
         )}
 
-        <button
-          type="submit"
-          disabled={loading}
-        >
-          {loading ? "Saving..." : "Finish"}
-        </button>
+        <div className="onboarding-actions">
+          {onBack && (
+            <button
+              type="button"
+              className="onboarding-back-button"
+              onClick={onBack}
+            >
+              Back
+            </button>
+          )}
+
+          <button
+            type="submit"
+            className="onboarding-next-button"
+            disabled={loading}
+          >
+            {loading ? "Saving..." : "Finish"}
+          </button>
+        </div>
 
       </form>
     </div>

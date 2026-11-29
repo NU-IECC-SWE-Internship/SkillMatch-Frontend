@@ -7,7 +7,7 @@ import type { FormEvent } from "react";
 
 
 
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 
 
@@ -50,6 +50,7 @@ import type {
 
 
 import VerifiedBadge from "../components/VerifiedBadge";
+import ProfileReviewsModal from "../components/ProfileReviewsModal";
 
 
 
@@ -158,7 +159,14 @@ function formatTime(value: string) {
 
 }
 
+function getMinimumEndTime(startTime: string) {
+  const [hours, minutes] = startTime.split(":").map(Number);
+  const minimumMinutes = Math.min(hours * 60 + minutes + 15, 23 * 60 + 59);
 
+  return `${String(Math.floor(minimumMinutes / 60)).padStart(2, "0")}:${String(
+    minimumMinutes % 60
+  ).padStart(2, "0")}`;
+}
 
 function Profile() {
 
@@ -232,6 +240,8 @@ function Profile() {
   const [ratingAverage, setRatingAverage] = useState(0);
 
   const [ratingCount, setRatingCount] = useState(0);
+
+  const [reviewsOpen, setReviewsOpen] = useState(false);
 
   const [profileLoading, setProfileLoading] = useState(true);
 
@@ -949,9 +959,14 @@ function Profile() {
 
 
 
-    if (slotForm.start_time >= slotForm.end_time) {
+    const [startHours, startMinutes] = slotForm.start_time.split(":").map(Number);
+    const [endHours, endMinutes] = slotForm.end_time.split(":").map(Number);
 
-      setSlotError("End time must be after start time.");
+    if (
+      endHours * 60 + endMinutes - (startHours * 60 + startMinutes) <
+      15
+    ) {
+      setSlotError("End time must be at least 15 minutes after start time.");
 
 
 
@@ -1395,12 +1410,15 @@ function Profile() {
             </div>
 
             {userId !== null && (
-              <Link
-                to={`/users/${userId}`}
-                className="mp-btn mp-btn-ghost mp-public-profile"
-              >
-                View Public Profile
-              </Link>
+              <>
+                <button
+                  type="button"
+                  className="mp-btn mp-btn-ghost mp-public-profile"
+                  onClick={() => setReviewsOpen(true)}
+                >
+                  View Reviews
+                </button>
+              </>
             )}
           </div>
         </header>
@@ -1612,6 +1630,11 @@ function Profile() {
                     <input
                       type="time"
                       value={slotForm.end_time}
+                      min={
+                        slotForm.start_time
+                          ? getMinimumEndTime(slotForm.start_time)
+                          : undefined
+                      }
                       onChange={(e) =>
                         setSlotForm({
                           ...slotForm,
@@ -1712,6 +1735,14 @@ function Profile() {
           </section>
         </div>
       </div>
+      {userId !== null && (
+        <ProfileReviewsModal
+          userId={userId}
+          username={username || "Your"}
+          isOpen={reviewsOpen}
+          onClose={() => setReviewsOpen(false)}
+        />
+      )}
     </main>
   );
 }

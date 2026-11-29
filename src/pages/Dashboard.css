@@ -183,8 +183,15 @@
   line-height: 1.55;
 }
 
-.dashboard-primary-button {
+.dashboard-hero-actions {
   margin-top: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.dashboard-primary-button {
   min-height: 42px;
   border: 1px solid #2563eb;
   border-radius: 8px;
@@ -673,6 +680,31 @@
   background: #15803d;
 }
 
+/* Skills verification card: softer attention with warm yellow accents. */
+.dashboard-feature-card.dashboard-card-skills {
+  border-top-color: #eab308;
+}
+
+.dashboard-feature-card.dashboard-card-skills .dashboard-card-head .dashboard-card-icon {
+  background: #fef9c3;
+  color: #a16207;
+}
+
+.dashboard-feature-card.dashboard-card-skills .dashboard-card-stat.tone-active {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.dashboard-feature-card.dashboard-card-skills .dashboard-card-action {
+  border-color: #d97706;
+  background: #d97706;
+}
+
+.dashboard-feature-card.dashboard-card-skills:hover .dashboard-card-action {
+  border-color: #b45309;
+  background: #b45309;
+}
+
 /* Placeholder while the cards load */
 .dashboard-card-loading {
   cursor: default;
@@ -839,9 +871,12 @@
     line-height: 1.55;
   }
 
+  .dashboard-hero-actions {
+    width: 100%;
+  }
+
   .dashboard-primary-button {
     width: 100%;
-    margin-top: 20px;
   }
 
   .dashboard-hero-visual {

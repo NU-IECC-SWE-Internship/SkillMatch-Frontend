@@ -193,17 +193,18 @@ export function useWebRTC({
 
     // Remote Track received
     pc.ontrack = (event) => {
-      let stream: MediaStream;
-      if (event.streams && event.streams[0]) {
-        stream = event.streams[0];
-      } else {
-        stream = new MediaStream([event.track]);
+      let stream = remoteVideoRef.current?.srcObject as MediaStream | null;
+      if (!stream) {
+        stream = event.streams && event.streams[0] ? event.streams[0] : new MediaStream();
+        if (remoteVideoRef.current) {
+          remoteVideoRef.current.srcObject = stream;
+        }
+      }
+      if (!stream.getTracks().some((t) => t.id === event.track.id)) {
+        stream.addTrack(event.track);
       }
 
       if (remoteVideoRef.current) {
-        if (remoteVideoRef.current.srcObject !== stream) {
-          remoteVideoRef.current.srcObject = stream;
-        }
         const playPromise = remoteVideoRef.current.play();
         if (playPromise !== undefined) {
           playPromise.catch((e) => {
@@ -269,7 +270,12 @@ export function useWebRTC({
           const shouldInitiate = myClientId < remoteClientId;
           isInitiatorRef.current = shouldInitiate;
 
-          if (shouldInitiate && !hasStartedNegotiationRef.current && localStreamRef.current) {
+          if (
+            shouldInitiate &&
+            !hasStartedNegotiationRef.current &&
+            localStreamRef.current &&
+            (!peerConnectionRef.current || peerConnectionRef.current.signalingState === 'stable')
+          ) {
             hasStartedNegotiationRef.current = true;
             try {
               const stream = await initLocalStream();
@@ -301,6 +307,7 @@ export function useWebRTC({
         case 'offer': {
           if (!data.sdp) return;
           setIsPartnerPresent(true);
+          hasStartedNegotiationRef.current = true;
           try {
             const stream = await initLocalStream();
             const pc = getOrCreatePeerConnection(sendSignal);

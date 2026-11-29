@@ -180,6 +180,10 @@
   font-weight: 700;
 }
 
+.skills-step-learn h1 {
+  color: #0f766e;
+}
+
 /* Form */
 
 .onboarding-card form {
@@ -277,6 +281,14 @@
   background: var(--sm-primary-hover);
 }
 
+.onboarding-next-button.is-learn {
+  background: #0f766e;
+}
+
+.onboarding-next-button.is-learn:hover:not(:disabled) {
+  background: #0b5f59;
+}
+
 .onboarding-next-button:active:not(:disabled) {
   transform: scale(0.98);
 }
@@ -334,6 +346,11 @@
   background: var(--sm-accent);
   border-color: var(--sm-accent);
   color: white;
+}
+
+.skill-chip.selected.is-learn {
+  background: #14b8a6;
+  border-color: #14b8a6;
 }
 
 .onboarding-card .skill-chip {

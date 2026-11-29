@@ -7,17 +7,30 @@ import {
 } from "../../api/profileApi";
 
 interface Props {
+  maxDuration: number;
+  day: string;
+  startTime: string;
+  endTime: string;
+  onMaxDurationChange: (value: number) => void;
+  onDayChange: (value: string) => void;
+  onStartTimeChange: (value: string) => void;
+  onEndTimeChange: (value: string) => void;
   onBack?: () => void;
   onFinish: () => Promise<void>;
 }
 
-export default function AvailabilityStep({ onBack, onFinish }: Props) {
-  const [maxDuration, setMaxDuration] = useState(120);
-
-  const [day, setDay] = useState("monday");
-  const [startTime, setStartTime] = useState("");
-  const [endTime, setEndTime] = useState("");
-
+export default function AvailabilityStep({
+  maxDuration,
+  day,
+  startTime,
+  endTime,
+  onMaxDurationChange,
+  onDayChange,
+  onStartTimeChange,
+  onEndTimeChange,
+  onBack,
+  onFinish,
+}: Props) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -70,7 +83,7 @@ export default function AvailabilityStep({ onBack, onFinish }: Props) {
           <select
             value={maxDuration}
             onChange={(event) =>
-              setMaxDuration(Number(event.target.value))
+              onMaxDurationChange(Number(event.target.value))
             }
           >
             <option value={30}>30 minutes</option>
@@ -90,7 +103,7 @@ export default function AvailabilityStep({ onBack, onFinish }: Props) {
           <select
             value={day}
             onChange={(event) =>
-              setDay(event.target.value)
+              onDayChange(event.target.value)
             }
           >
             <option value="monday">Monday</option>
@@ -112,7 +125,7 @@ export default function AvailabilityStep({ onBack, onFinish }: Props) {
               type="time"
               value={startTime}
               onChange={(event) =>
-                setStartTime(event.target.value)
+                onStartTimeChange(event.target.value)
               }
             />
           </div>
@@ -124,7 +137,7 @@ export default function AvailabilityStep({ onBack, onFinish }: Props) {
               type="time"
               value={endTime}
               onChange={(event) =>
-                setEndTime(event.target.value)
+                onEndTimeChange(event.target.value)
               }
             />
           </div>

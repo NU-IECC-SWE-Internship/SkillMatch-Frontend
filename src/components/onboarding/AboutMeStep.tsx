@@ -4,12 +4,13 @@ import type { FormEvent } from "react";
 import { updateProfile } from "../../api/profileApi";
 
 interface Props {
+  bio: string;
+  onBioChange: (value: string) => void;
   onNext: () => void;
   onBack?: () => void;
 }
 
-export default function AboutMeStep({ onNext, onBack }: Props) {
-  const [bio, setBio] = useState("");
+export default function AboutMeStep({ bio, onBioChange, onNext, onBack }: Props) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -43,7 +44,7 @@ export default function AboutMeStep({ onNext, onBack }: Props) {
       <form onSubmit={handleSubmit}>
         <textarea
           value={bio}
-          onChange={(event) => setBio(event.target.value)}
+          onChange={(event) => onBioChange(event.target.value)}
           placeholder="Write something about yourself..."
           rows={6}
         />

@@ -12,6 +12,13 @@ import "./Onboarding.css";
 
 export default function Onboarding() {
   const [step, setStep] = useState(1);
+  const [bio, setBio] = useState("");
+  const [teachSkills, setTeachSkills] = useState<string[]>([]);
+  const [learnSkills, setLearnSkills] = useState<string[]>([]);
+  const [maxDuration, setMaxDuration] = useState(120);
+  const [day, setDay] = useState("monday");
+  const [startTime, setStartTime] = useState("");
+  const [endTime, setEndTime] = useState("");
   const navigate = useNavigate();
 
   const steps = [
@@ -82,12 +89,18 @@ export default function Onboarding() {
           </p>
 
           {step === 1 && (
-            <AboutMeStep onNext={nextStep} />
+            <AboutMeStep
+              bio={bio}
+              onBioChange={setBio}
+              onNext={nextStep}
+            />
           )}
 
           {step === 2 && (
             <SkillsStep
               type="teach"
+              selectedSkills={teachSkills}
+              onSelectedSkillsChange={setTeachSkills}
               onBack={prevStep}
               onNext={nextStep}
             />
@@ -96,6 +109,8 @@ export default function Onboarding() {
           {step === 3 && (
             <SkillsStep
               type="learn"
+              selectedSkills={learnSkills}
+              onSelectedSkillsChange={setLearnSkills}
               onBack={prevStep}
               onNext={nextStep}
             />
@@ -103,6 +118,14 @@ export default function Onboarding() {
 
           {step === 4 && (
             <AvailabilityStep
+              maxDuration={maxDuration}
+              day={day}
+              startTime={startTime}
+              endTime={endTime}
+              onMaxDurationChange={setMaxDuration}
+              onDayChange={setDay}
+              onStartTimeChange={setStartTime}
+              onEndTimeChange={setEndTime}
               onBack={prevStep}
               onFinish={finishOnboarding}
             />

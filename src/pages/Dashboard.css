@@ -680,6 +680,31 @@
   background: #15803d;
 }
 
+/* Skills verification card: softer attention with warm yellow accents. */
+.dashboard-feature-card.dashboard-card-skills {
+  border-top-color: #eab308;
+}
+
+.dashboard-feature-card.dashboard-card-skills .dashboard-card-head .dashboard-card-icon {
+  background: #fef9c3;
+  color: #a16207;
+}
+
+.dashboard-feature-card.dashboard-card-skills .dashboard-card-stat.tone-active {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.dashboard-feature-card.dashboard-card-skills .dashboard-card-action {
+  border-color: #d97706;
+  background: #d97706;
+}
+
+.dashboard-feature-card.dashboard-card-skills:hover .dashboard-card-action {
+  border-color: #b45309;
+  background: #b45309;
+}
+
 /* Placeholder while the cards load */
 .dashboard-card-loading {
   cursor: default;

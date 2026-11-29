@@ -12,15 +12,22 @@ import type { Skill } from "../../api/profileApi";
 
 interface Props {
   type: "teach" | "learn";
+  selectedSkills: string[];
+  onSelectedSkillsChange: (skills: string[]) => void;
   onBack?: () => void;
   onNext: () => void;
 }
 
 const OTHER_SKILL_OPTION = "__other__";
 
-export default function SkillsStep({ type, onBack, onNext }: Props) {
+export default function SkillsStep({
+  type,
+  selectedSkills,
+  onSelectedSkillsChange,
+  onBack,
+  onNext,
+}: Props) {
   const [skills, setSkills] = useState<Skill[]>([]);
-  const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [selectedSkillId, setSelectedSkillId] = useState("");
   const [otherSkill, setOtherSkill] = useState("");
   const [error, setError] = useState("");
@@ -68,7 +75,7 @@ export default function SkillsStep({ type, onBack, onNext }: Props) {
       return;
     }
 
-    setSelectedSkills([
+    onSelectedSkillsChange([
       ...selectedSkills,
       skill.name,
     ]);
@@ -106,7 +113,7 @@ export default function SkillsStep({ type, onBack, onNext }: Props) {
       return;
     }
 
-    setSelectedSkills([
+    onSelectedSkillsChange([
       ...selectedSkills,
       newSkill,
     ]);
@@ -116,7 +123,7 @@ export default function SkillsStep({ type, onBack, onNext }: Props) {
   }
 
   function removeSkill(skillName: string) {
-    setSelectedSkills(
+    onSelectedSkillsChange(
       selectedSkills.filter(
         (skill) => skill !== skillName
       )
@@ -192,9 +199,10 @@ export default function SkillsStep({ type, onBack, onNext }: Props) {
       ? "Choose the skills you feel comfortable teaching."
       : "Choose the skills you would like to learn.";
   const isOtherSelected = selectedSkillId === OTHER_SKILL_OPTION;
+  const stepThemeClass = type === "learn" ? "skills-step-learn" : "skills-step-teach";
 
   return (
-    <div>
+    <div className={stepThemeClass}>
       <h1>{title}</h1>
 
       <p>{description}</p>
@@ -213,7 +221,7 @@ export default function SkillsStep({ type, onBack, onNext }: Props) {
               <button
                 key={skill}
                 type="button"
-                className="skill-chip selected"
+                className={type === "learn" ? "skill-chip selected is-learn" : "skill-chip selected"}
                 onClick={() =>
                   removeSkill(skill)
                 }
@@ -301,7 +309,7 @@ export default function SkillsStep({ type, onBack, onNext }: Props) {
 
           <button
             type="submit"
-            className="onboarding-next-button"
+            className={type === "learn" ? "onboarding-next-button is-learn" : "onboarding-next-button"}
             disabled={loading}
           >
             {loading

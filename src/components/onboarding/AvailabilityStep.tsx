@@ -7,10 +7,11 @@ import {
 } from "../../api/profileApi";
 
 interface Props {
+  onBack?: () => void;
   onFinish: () => Promise<void>;
 }
 
-export default function AvailabilityStep({ onFinish }: Props) {
+export default function AvailabilityStep({ onBack, onFinish }: Props) {
   const [maxDuration, setMaxDuration] = useState(120);
 
   const [day, setDay] = useState("monday");
@@ -136,12 +137,25 @@ export default function AvailabilityStep({ onFinish }: Props) {
           </p>
         )}
 
-        <button
-          type="submit"
-          disabled={loading}
-        >
-          {loading ? "Saving..." : "Finish"}
-        </button>
+        <div className="onboarding-actions">
+          {onBack && (
+            <button
+              type="button"
+              className="onboarding-back-button"
+              onClick={onBack}
+            >
+              Back
+            </button>
+          )}
+
+          <button
+            type="submit"
+            className="onboarding-next-button"
+            disabled={loading}
+          >
+            {loading ? "Saving..." : "Finish"}
+          </button>
+        </div>
 
       </form>
     </div>

@@ -5,9 +5,10 @@ import { updateProfile } from "../../api/profileApi";
 
 interface Props {
   onNext: () => void;
+  onBack?: () => void;
 }
 
-export default function AboutMeStep({ onNext }: Props) {
+export default function AboutMeStep({ onNext, onBack }: Props) {
   const [bio, setBio] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -49,9 +50,21 @@ export default function AboutMeStep({ onNext }: Props) {
 
         {error && <p>{error}</p>}
 
-        <button type="submit" disabled={loading}>
-          {loading ? "Saving..." : "Continue"}
-        </button>
+        <div className="onboarding-actions">
+          {onBack && (
+            <button
+              type="button"
+              className="onboarding-back-button"
+              onClick={onBack}
+            >
+              Back
+            </button>
+          )}
+
+          <button type="submit" className="onboarding-next-button" disabled={loading}>
+            {loading ? "Saving..." : "Continue"}
+          </button>
+        </div>
       </form>
     </div>
   );

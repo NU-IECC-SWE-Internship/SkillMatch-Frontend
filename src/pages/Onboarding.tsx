@@ -25,6 +25,10 @@ export default function Onboarding() {
     setStep(step + 1);
   }
 
+  function prevStep() {
+    setStep((current) => Math.max(1, current - 1));
+  }
+
   async function finishOnboarding() {
     await completeOnboarding();
     navigate("/dashboard");
@@ -84,6 +88,7 @@ export default function Onboarding() {
           {step === 2 && (
             <SkillsStep
               type="teach"
+              onBack={prevStep}
               onNext={nextStep}
             />
           )}
@@ -91,12 +96,14 @@ export default function Onboarding() {
           {step === 3 && (
             <SkillsStep
               type="learn"
+              onBack={prevStep}
               onNext={nextStep}
             />
           )}
 
           {step === 4 && (
             <AvailabilityStep
+              onBack={prevStep}
               onFinish={finishOnboarding}
             />
           )}

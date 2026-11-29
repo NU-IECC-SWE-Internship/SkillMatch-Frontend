@@ -273,14 +273,16 @@ export default function Dashboard() {
               and share the skills you already know.
             </p>
 
-            <button
-              type="button"
-              className="dashboard-primary-button"
-              onClick={() => navigate("/skillbrowse")}
-            >
-              Browse Skills
-              <span aria-hidden="true">→</span>
-            </button>
+            <div className="dashboard-hero-actions">
+              <button
+                type="button"
+                className="dashboard-primary-button"
+                onClick={() => navigate("/skillbrowse")}
+              >
+                Browse Skills
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
           </div>
 
           <div className="dashboard-hero-visual" aria-hidden="true">

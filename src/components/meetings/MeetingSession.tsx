@@ -337,7 +337,7 @@ const MeetingSession: React.FC<MeetingSessionProps> = ({
             <button
               type="button"
               onClick={toggleScreenShare}
-              className={`control-btn ${isScreenSharing ? 'control-btn-active' : 'control-btn-default'}`}
+              className={`control-btn control-btn-screenshare ${isScreenSharing ? 'control-btn-active' : 'control-btn-default'}`}
               title={isScreenSharing ? 'Stop Screen Sharing' : 'Share Screen'}
               aria-label={isScreenSharing ? 'Stop Screen Sharing' : 'Share Screen'}
             >
@@ -352,7 +352,7 @@ const MeetingSession: React.FC<MeetingSessionProps> = ({
             <button
               type="button"
               onClick={toggleFullscreen}
-              className="control-btn control-btn-default"
+              className="control-btn control-btn-fullscreen control-btn-default"
               title="Toggle Fullscreen"
               aria-label="Toggle Fullscreen"
             >

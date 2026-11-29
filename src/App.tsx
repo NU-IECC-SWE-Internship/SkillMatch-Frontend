@@ -169,7 +169,8 @@ export default function App() {
     {isAuthenticated() &&
       location.pathname !== '/login' &&
       location.pathname !== '/register' &&
-      !location.pathname.startsWith('/admin') && <FloatingChatButton />}
+      !location.pathname.startsWith('/admin') &&
+      !location.pathname.includes('/room') && <FloatingChatButton />}
     </>
   );
 }

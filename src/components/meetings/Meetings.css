@@ -1608,3 +1608,168 @@
   0%, 100% { opacity: 1; }
   50% { opacity: 0.3; }
 }
+
+/* ==========================================================================
+   Mobile Responsive Optimizations for Video Meeting Room (< 640px)
+   ========================================================================== */
+@media (max-width: 640px) {
+  .meeting-session-page {
+    padding: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .daily-frame-wrapper.webrtc-session-wrapper {
+    max-width: 100% !important;
+    width: 100% !important;
+    height: 100% !important;
+    border: none !important;
+    border-radius: 0 !important;
+    flex: 1 1 auto;
+  }
+
+  .session-topbar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 25;
+    padding: max(12px, env(safe-area-inset-top, 12px)) 16px 20px;
+    margin: 0;
+    background: linear-gradient(180deg, rgba(6, 10, 18, 0.85) 0%, rgba(6, 10, 18, 0.4) 60%, rgba(6, 10, 18, 0) 100%);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: auto;
+  }
+
+  .session-brand-info {
+    gap: 0.5rem;
+  }
+
+  .session-title {
+    font-size: 0.96rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 170px;
+  }
+
+  .session-tag {
+    display: none;
+  }
+
+  .session-actions {
+    gap: 6px;
+  }
+
+  .btn-leave-temporary {
+    padding: 0.42rem 0.82rem;
+    font-size: 0.78rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+  }
+
+  .btn-end-call {
+    display: none;
+  }
+
+  .session-notice-banner {
+    position: absolute;
+    top: max(56px, calc(env(safe-area-inset-top, 10px) + 52px));
+    left: 12px;
+    right: 116px;
+    z-index: 23;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.8rem;
+    border-radius: 10px;
+  }
+
+  /* Picture-in-Picture Local Video View on Mobile (Top Right FaceTime Style) */
+  .local-video-pip {
+    top: max(56px, calc(env(safe-area-inset-top, 10px) + 52px)) !important;
+    bottom: auto !important;
+    right: 12px !important;
+    width: 92px !important;
+    height: 138px !important;
+    border-radius: 14px !important;
+    border: 2px solid rgba(255, 255, 255, 0.25) !important;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6) !important;
+    z-index: 22 !important;
+  }
+
+  .local-pip-label {
+    font-size: 0.65rem;
+    padding: 1px 5px;
+    bottom: 4px;
+    left: 4px;
+  }
+
+  /* Waiting State on Mobile */
+  .remote-waiting-state {
+    padding: 1.5rem 1rem;
+    max-width: 290px;
+  }
+
+  .remote-avatar-circle {
+    width: 72px;
+    height: 72px;
+    font-size: 2rem;
+    margin-bottom: 1rem;
+  }
+
+  .remote-waiting-title {
+    font-size: 1.2rem;
+  }
+
+  .remote-waiting-subtitle {
+    font-size: 0.84rem;
+    margin-bottom: 1rem;
+  }
+
+  /* Bottom Controls Toolbar on Mobile */
+  .webrtc-controls-bar {
+    bottom: max(18px, env(safe-area-inset-bottom, 18px)) !important;
+    padding: 8px 16px !important;
+    gap: 14px !important;
+    background: rgba(15, 23, 42, 0.92) !important;
+    backdrop-filter: blur(16px) !important;
+    border-radius: 999px !important;
+    border: 1px solid rgba(255, 255, 255, 0.15) !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6) !important;
+    width: auto !important;
+    max-width: calc(100vw - 32px) !important;
+    justify-content: center !important;
+  }
+
+  .control-btn {
+    width: 46px !important;
+    height: 46px !important;
+  }
+
+  .control-btn-end {
+    width: 50px !important;
+    height: 50px !important;
+    margin-left: 2px !important;
+  }
+
+  .control-btn-screenshare,
+  .control-btn-fullscreen {
+    display: none !important;
+  }
+
+  .connection-status-pill {
+    padding: 6px 8px !important;
+  }
+
+  .connection-status-pill .status-text {
+    display: none !important;
+  }
+}
